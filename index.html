@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>节奏训练器</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0a0e17">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="节奏">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif;
+            background: #0a0e17;
+            color: #f1f5f9;
+            min-height: 100vh;
+            padding: 20px;
+            padding-bottom: 40px;
+        }
+        .container { max-width: 800px; margin: 0 auto; }
+        h1 { color: #00d9ff; margin-bottom: 8px; text-align: center; font-size: 1.8rem; }
+        .subtitle { text-align: center; color: #64748b; font-size: 0.85rem; margin-bottom: 20px; }
+        .card {
+            background: #1a2332;
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 12px;
+            border: 1px solid rgba(255,255,255,0.08);
+        }
+        .card-title { font-size: 12px; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 12px; }
+        .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+        
+        button {
+            padding: 8px 14px;
+            border: 2px solid #334155;
+            border-radius: 8px;
+            background: #141b2d;
+            color: #94a3b8;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.15s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        button:hover { border-color: #00d9ff; color: #00d9ff; }
+        button.active { background: #00d9ff; border-color: #00d9ff; color: #0a0e17; }
+        
+        .note-buttons { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+        .note-btn { flex-direction: column; padding: 12px 8px; min-height: 70px; }
+        .note-btn .symbol { font-size: 24px; line-height: 1; }
+        .note-btn .label { font-size: 11px; opacity: 0.8; }
+        .note-btn.accent:hover { border-color: #00d9ff; background: rgba(0, 217, 255, 0.1); }
+        .note-btn.rest:hover { border-color: #f59e0b; color: #f59e0b; background: rgba(245, 158, 11, 0.1); }
+        
+        .setting-group { display: flex; align-items: center; gap: 8px; }
+        .setting-label { font-size: 12px; color: #64748b; min-width: 50px; }
+        input[type="number"] {
+            width: 70px; height: 36px; text-align: center; font-size: 16px; font-weight: 600;
+            background: #141b2d; border: 2px solid #334155; border-radius: 8px; color: #f1f5f9; outline: none;
+        }
+        input[type="number"]:focus { border-color: #00d9ff; }
+        .beats-btns button { width: 36px; height: 36px; padding: 0; justify-content: center; font-weight: 600; }
+        
+        .measure-box {
+            background: #141b2d;
+            border-radius: 10px;
+            padding: 12px;
+            margin-bottom: 10px;
+            border: 2px solid transparent;
+            cursor: pointer;
+            transition: all 0.15s;
+            position: relative;
+        }
+        .measure-box.active { border-color: #00d9ff; box-shadow: 0 0 20px rgba(0, 217, 255, 0.15); }
+        .measure-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 12px; }
+        .measure-title { color: #94a3b8; font-weight: 500; }
+        .measure-status { font-family: monospace; }
+        .measure-status.valid { color: #22c55e; }
+        .measure-status.invalid { color: #ef4444; }
+        
+        .notes-display { display: flex; gap: 4px; flex-wrap: wrap; min-height: 50px; align-items: center; }
+        
+        .note-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 6px 8px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.15s;
+            position: relative;
+        }
+        .note-item:hover { background: rgba(255,255,255,0.1); }
+        .note-item .note-symbol { font-size: 22px; }
+        .note-item .note-duration { font-size: 9px; color: #64748b; margin-top: 2px; }
+        .note-item.accent { color: #00d9ff; }
+        .note-item.rest { color: #f59e0b; }
+        .note-item.playing { background: rgba(255, 107, 53, 0.3); transform: scale(1.1); }
+        
+        .note-item .delete-note {
+            position: absolute; top: -4px; right: -4px;
+            width: 16px; height: 16px; border-radius: 50%;
+            background: #ef4444; color: white; font-size: 10px;
+            border: none; cursor: pointer; display: none;
+            align-items: center; justify-content: center; padding: 0;
+        }
+        .note-item:hover .delete-note { display: flex; }
+        
+        .empty-hint { color: #475569; font-size: 13px; font-style: italic; }
+        
+        /* 连音标记 - 小节之间 */
+        .tie-connector {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 8px 0;
+            margin: -5px 0;
+        }
+        .tie-btn-inline {
+            padding: 6px 12px;
+            font-size: 12px;
+            border-radius: 20px;
+        }
+        .tie-btn-inline.tied {
+            background: #a855f7;
+            border-color: #a855f7;
+            color: white;
+        }
+        .tie-line {
+            flex: 1;
+            height: 2px;
+            background: #334155;
+            margin: 0 8px;
+        }
+        .tie-line.active {
+            background: #a855f7;
+            box-shadow: 0 0 10px rgba(168, 85, 247, 0.5);
+        }
+        
+        .action-row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+        .add-measure-btn { width: 100%; border-style: dashed; padding: 10px; }
+        .delete-measure-btn { border-color: #ef4444; color: #ef4444; font-size: 11px; padding: 4px 8px; }
+        .delete-measure-btn:hover { background: #ef4444; color: white; }
+        
+        .visualizer { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; min-height: 40px; align-items: center; }
+        .vis-note { border-radius: 50%; transition: all 0.1s; }
+        .vis-note.accent { background: #00d9ff; }
+        .vis-note.rest { background: #334155; border: 2px dashed #475569; }
+        .vis-note.active { transform: scale(1.8); box-shadow: 0 0 20px #ff6b35; background: #ff6b35 !important; }
+        .vis-divider { width: 2px; height: 24px; background: #334155; margin: 0 4px; }
+        .vis-divider.tied { background: #a855f7; width: 20px; border-radius: 10px; }
+        
+        .play-section { display: flex; align-items: center; justify-content: center; gap: 30px; padding: 20px; }
+        .play-btn {
+            width: 70px; height: 70px; border-radius: 50%;
+            background: linear-gradient(135deg, #00d9ff, #a855f7);
+            border: none; color: #0a0e17; font-size: 24px;
+            cursor: pointer; transition: all 0.2s;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .play-btn:hover { transform: scale(1.1); box-shadow: 0 0 30px rgba(0, 217, 255, 0.5); }
+        .play-btn.playing { background: linear-gradient(135deg, #ff6b35, #ff8f5f); }
+        .loop-count { text-align: center; }
+        .loop-count .num { font-size: 2rem; font-weight: 700; color: #00d9ff; font-family: monospace; }
+        .loop-count .label { font-size: 11px; color: #64748b; text-transform: uppercase; }
+        
+        .footer { text-align: center; color: #475569; font-size: 11px; margin-top: 20px; }
+        
+        /* 节拍器按钮 */
+        .metronome-btn {
+            font-size: 12px;
+            padding: 6px 12px;
+        }
+        .metronome-btn.active {
+            background: #22c55e;
+            border-color: #22c55e;
+            color: white;
+        }
+        
+        /* 当前拍数显示 */
+        .beat-display {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 120px;
+            font-weight: 700;
+            color: rgba(0, 217, 255, 0.15);
+            pointer-events: none;
+            z-index: 0;
+            font-family: -apple-system, sans-serif;
+            transition: all 0.1s;
+        }
+        .beat-display.pulse {
+            transform: translate(-50%, -50%) scale(1.2);
+            color: rgba(0, 217, 255, 0.3);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>♪ 节奏训练器</h1>
+        <p class="subtitle">选择音符，自由组合节奏</p>
+        
+        <div class="card">
+            <div class="row" style="justify-content: space-between;">
+                <div class="setting-group">
+                    <span class="setting-label">速度</span>
+                    <button id="bpmDown">−</button>
+                    <input type="number" id="bpm" value="80" min="30" max="300">
+                    <button id="bpmUp">+</button>
+                    <span style="color:#64748b;font-size:12px">BPM</span>
+                </div>
+                <div class="setting-group">
+                    <span class="setting-label">拍号</span>
+                    <div class="beats-btns row">
+                        <button class="beat-btn" data-beats="2">2</button>
+                        <button class="beat-btn" data-beats="3">3</button>
+                        <button class="beat-btn active" data-beats="4">4</button>
+                        <button class="beat-btn" data-beats="6">6</button>
+                    </div>
+                    <span style="color:#64748b;font-size:12px">/ 4</span>
+                </div>
+            </div>
+            <div class="row" style="margin-top:12px; justify-content: center;">
+                <button id="metronomeBtn" class="metronome-btn">🔊 背景节拍: 关</button>
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-title">点击添加音符</div>
+            <div class="note-buttons">
+                <button class="note-btn accent" data-duration="2" data-type="accent">
+                    <span class="symbol">𝅗𝅥</span>
+                    <span class="label">2分音符</span>
+                </button>
+                <button class="note-btn accent" data-duration="1" data-type="accent">
+                    <span class="symbol">♩</span>
+                    <span class="label">4分音符</span>
+                </button>
+                <button class="note-btn accent" data-duration="0.5" data-type="accent">
+                    <span class="symbol">♪</span>
+                    <span class="label">8分音符</span>
+                </button>
+                <button class="note-btn accent" data-duration="1.5" data-type="accent">
+                    <span class="symbol">♩.</span>
+                    <span class="label">附点4分</span>
+                </button>
+                <button class="note-btn rest" data-duration="1" data-type="rest">
+                    <span class="symbol">𝄽</span>
+                    <span class="label">4分休止</span>
+                </button>
+                <button class="note-btn rest" data-duration="0.5" data-type="rest">
+                    <span class="symbol">𝄾</span>
+                    <span class="label">8分休止</span>
+                </button>
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-title">节奏编辑 <span style="font-size:10px;color:#a855f7;margin-left:8px">点击小节间的"连音"按钮可连接</span></div>
+            <div id="measuresContainer"></div>
+            <button class="add-measure-btn" id="addMeasure">+ 添加小节</button>
+            <div class="action-row">
+                <button id="undoBtn">↩ 撤销</button>
+                <button id="clearMeasure">清空当前</button>
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="visualizer" id="visualizer"></div>
+        </div>
+        
+        <div class="play-section">
+            <button class="play-btn" id="playBtn">▶</button>
+            <div class="loop-count">
+                <div class="num" id="loopCount">0</div>
+                <div class="label">循环</div>
+            </div>
+        </div>
+        
+        <p class="footer">连音：将小节末尾和下一小节开头的音符连成一个长音</p>
+        
+        <!-- 大字显示当前拍数 -->
+        <div class="beat-display" id="beatDisplay"></div>
+    </div>
+
+    <script src="audio-engine.js"></script>
+    <script>
+        const state = {
+            bpm: 80,
+            beatsPerMeasure: 4,
+            activeMeasure: 0,
+            measures: [[]],
+            ties: [],
+            history: [],
+            metronomeOn: false  // 背景节拍器
+        };
+        
+        const engine = new AudioEngine();
+        
+        const $ = id => document.getElementById(id);
+        const measuresContainer = $('measuresContainer');
+        const visualizer = $('visualizer');
+        const playBtn = $('playBtn');
+        const loopCountEl = $('loopCount');
+        const bpmInput = $('bpm');
+        const beatDisplay = $('beatDisplay');
+        const metronomeBtn = $('metronomeBtn');
+        
+        // 英语数字
+        const englishNumbers = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'];
+        const displayNumbers = ['1', '2', '3', '4', '5', '6', '7', '8'];
+        
+        // 语音合成
+        let speechSynth = window.speechSynthesis;
+        let voices = [];
+        let voicesLoaded = false;
+        
+        function loadVoices() {
+            voices = speechSynth.getVoices();
+            voicesLoaded = voices.length > 0;
+            console.log('Voices loaded:', voices.length);
+        }
+        
+        if (speechSynth) {
+            loadVoices();
+            speechSynth.onvoiceschanged = loadVoices;
+            // iOS Safari 需要延迟加载
+            setTimeout(loadVoices, 100);
+        }
+        
+        // 播放节拍器声音
+        function playMetronomeClick(beatNum) {
+            if (!engine.audioContext) return;
+            
+            const ctx = engine.audioContext;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            
+            // 第一拍高音，其他拍低音
+            osc.frequency.value = beatNum === 1 ? 1200 : 800;
+            osc.type = 'sine';
+            
+            gain.gain.setValueAtTime(0.2, ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.1);
+            
+            osc.start(ctx.currentTime);
+            osc.stop(ctx.currentTime + 0.12);
+        }
+        
+        
+        // 显示当前拍数
+        function showBeatNumber(beatNum) {
+            beatDisplay.textContent = displayNumbers[beatNum - 1] || beatNum;
+            beatDisplay.classList.add('pulse');
+            setTimeout(() => beatDisplay.classList.remove('pulse'), 100);
+        }
+        
+        const noteSymbols = {
+            accent: { 2: '𝅗𝅥', 1.5: '♩.', 1: '♩', 0.5: '♪' },
+            rest: { 2: '𝄻', 1.5: '𝄽.', 1: '𝄽', 0.5: '𝄾' }
+        };
+        
+        function getNoteSymbol(type, duration) {
+            return noteSymbols[type]?.[duration] || (type === 'rest' ? '𝄽' : '♩');
+        }
+        
+        function getDurationLabel(duration) {
+            const labels = { 2: '2拍', 1.5: '1.5拍', 1: '1拍', 0.5: '半拍' };
+            return labels[duration] || duration + '拍';
+        }
+        
+        function saveHistory() {
+            state.history.push(JSON.stringify({ measures: state.measures, ties: state.ties }));
+            if (state.history.length > 50) state.history.shift();
+        }
+        
+        function undo() {
+            if (state.history.length > 0) {
+                const prev = JSON.parse(state.history.pop());
+                state.measures = prev.measures;
+                state.ties = prev.ties || [];
+                if (state.activeMeasure >= state.measures.length) {
+                    state.activeMeasure = state.measures.length - 1;
+                }
+                render();
+            }
+        }
+        
+        function getMeasureDuration(measureIndex) {
+            const measure = state.measures[measureIndex];
+            if (!measure) return 0;
+            return measure.reduce((sum, note) => sum + note.duration, 0);
+        }
+        
+        function isMeasureValid(measureIndex) {
+            return Math.abs(getMeasureDuration(measureIndex) - state.beatsPerMeasure) < 0.001;
+        }
+        
+        function addNote(type, duration) {
+            saveHistory();
+            state.measures[state.activeMeasure].push({ type, duration });
+            render();
+        }
+        
+        function deleteNote(measureIdx, noteIdx) {
+            saveHistory();
+            state.measures[measureIdx].splice(noteIdx, 1);
+            render();
+        }
+        
+        function addMeasure() {
+            saveHistory();
+            state.measures.push([]);
+            state.activeMeasure = state.measures.length - 1;
+            render();
+        }
+        
+        function deleteMeasure(idx) {
+            if (state.measures.length <= 1) return;
+            saveHistory();
+            state.measures.splice(idx, 1);
+            // 移除相关的连音
+            state.ties.splice(idx, 1);
+            if (idx > 0 && state.ties[idx - 1]) {
+                state.ties[idx - 1] = false;
+            }
+            if (state.activeMeasure >= state.measures.length) {
+                state.activeMeasure = state.measures.length - 1;
+            }
+            render();
+        }
+        
+        function clearCurrentMeasure() {
+            saveHistory();
+            state.measures[state.activeMeasure] = [];
+            render();
+        }
+        
+        // 切换小节间的连音
+        function toggleTie(measureIdx) {
+            const measure1 = state.measures[measureIdx];
+            const measure2 = state.measures[measureIdx + 1];
+            
+            // 检查是否可以连音
+            if (!measure1 || measure1.length === 0) {
+                alert('第 ' + (measureIdx + 1) + ' 小节没有音符');
+                return;
+            }
+            if (!measure2 || measure2.length === 0) {
+                alert('第 ' + (measureIdx + 2) + ' 小节没有音符');
+                return;
+            }
+            
+            const lastNote = measure1[measure1.length - 1];
+            const firstNote = measure2[0];
+            
+            if (lastNote.type === 'rest') {
+                alert('不能从休止符开始连音');
+                return;
+            }
+            if (firstNote.type === 'rest') {
+                alert('不能连接到休止符');
+                return;
+            }
+            
+            saveHistory();
+            state.ties[measureIdx] = !state.ties[measureIdx];
+            render();
+        }
+        
+        function renderMeasures() {
+            measuresContainer.innerHTML = '';
+            
+            state.measures.forEach((measure, mIdx) => {
+                const duration = getMeasureDuration(mIdx);
+                const valid = isMeasureValid(mIdx);
+                const active = mIdx === state.activeMeasure;
+                
+                const box = document.createElement('div');
+                box.className = 'measure-box' + (active ? ' active' : '');
+                box.onclick = (e) => {
+                    if (e.target.closest('.delete-note') || e.target.closest('.delete-measure-btn')) return;
+                    state.activeMeasure = mIdx;
+                    renderMeasures();
+                };
+                
+                const header = document.createElement('div');
+                header.className = 'measure-header';
+                header.innerHTML = `
+                    <span class="measure-title">小节 ${mIdx + 1}</span>
+                    <span class="measure-status ${valid ? 'valid' : 'invalid'}">${duration}/${state.beatsPerMeasure} 拍 ${valid ? '✓' : '✗'}</span>
+                    ${state.measures.length > 1 ? `<button class="delete-measure-btn" onclick="event.stopPropagation(); deleteMeasure(${mIdx})">删除</button>` : ''}
+                `;
+                box.appendChild(header);
+                
+                const notesDiv = document.createElement('div');
+                notesDiv.className = 'notes-display';
+                
+                if (measure.length === 0) {
+                    notesDiv.innerHTML = '<span class="empty-hint">点击上方按钮添加音符...</span>';
+                } else {
+                    measure.forEach((note, nIdx) => {
+                        const noteEl = document.createElement('div');
+                        noteEl.className = 'note-item ' + note.type;
+                        noteEl.dataset.measure = mIdx;
+                        noteEl.dataset.note = nIdx;
+                        
+                        noteEl.innerHTML = `
+                            <span class="note-symbol">${getNoteSymbol(note.type, note.duration)}</span>
+                            <span class="note-duration">${getDurationLabel(note.duration)}</span>
+                            <button class="delete-note" onclick="event.stopPropagation(); deleteNote(${mIdx}, ${nIdx})">×</button>
+                        `;
+                        
+                        notesDiv.appendChild(noteEl);
+                    });
+                }
+                
+                box.appendChild(notesDiv);
+                measuresContainer.appendChild(box);
+                
+                // 在小节之间添加连音按钮（除了最后一个小节）
+                if (mIdx < state.measures.length - 1) {
+                    const isTied = state.ties[mIdx];
+                    const connector = document.createElement('div');
+                    connector.className = 'tie-connector';
+                    connector.innerHTML = `
+                        <div class="tie-line ${isTied ? 'active' : ''}"></div>
+                        <button class="tie-btn-inline ${isTied ? 'tied' : ''}" onclick="toggleTie(${mIdx})">
+                            ${isTied ? '🔗 已连音' : '🔗 连音'}
+                        </button>
+                        <div class="tie-line ${isTied ? 'active' : ''}"></div>
+                    `;
+                    measuresContainer.appendChild(connector);
+                }
+            });
+        }
+        
+        function renderVisualizer() {
+            visualizer.innerHTML = '';
+            
+            state.measures.forEach((measure, mIdx) => {
+                measure.forEach((note, nIdx) => {
+                    const dot = document.createElement('div');
+                    dot.className = 'vis-note ' + note.type;
+                    const size = 10 + note.duration * 8;
+                    dot.style.width = size + 'px';
+                    dot.style.height = size + 'px';
+                    dot.dataset.measure = mIdx;
+                    dot.dataset.note = nIdx;
+                    visualizer.appendChild(dot);
+                });
+                
+                // 小节分隔线
+                if (mIdx < state.measures.length - 1) {
+                    const divider = document.createElement('div');
+                    divider.className = 'vis-divider' + (state.ties[mIdx] ? ' tied' : '');
+                    visualizer.appendChild(divider);
+                }
+            });
+        }
+        
+        function preparePlaybackData() {
+            const result = [];
+            let pendingTieDuration = 0;
+            let pendingTieNotes = [];
+            
+            state.measures.forEach((measure, mIdx) => {
+                const measureNotes = [];
+                
+                measure.forEach((note, nIdx) => {
+                    const isLastNote = nIdx === measure.length - 1;
+                    const isTiedToNext = isLastNote && state.ties[mIdx];
+                    const isFirstNote = nIdx === 0;
+                    const isTiedFromPrev = isFirstNote && mIdx > 0 && state.ties[mIdx - 1];
+                    
+                    if (isTiedFromPrev && pendingTieDuration > 0) {
+                        // 这个音符是连音的延续，合并时值
+                        const totalDuration = pendingTieDuration + note.duration;
+                        pendingTieNotes.push({ measure: mIdx, note: nIdx });
+                        
+                        if (isTiedToNext) {
+                            // 继续连到下一个
+                            pendingTieDuration = totalDuration;
+                        } else {
+                            // 连音结束，输出合并的音符
+                            measureNotes.push({
+                                type: note.type,
+                                duration: totalDuration,
+                                originalNotes: [...pendingTieNotes]
+                            });
+                            pendingTieDuration = 0;
+                            pendingTieNotes = [];
+                        }
+                    } else if (isTiedToNext) {
+                        // 开始新的连音
+                        pendingTieDuration = note.duration;
+                        pendingTieNotes = [{ measure: mIdx, note: nIdx }];
+                    } else {
+                        // 普通音符
+                        measureNotes.push({
+                            type: note.type,
+                            duration: note.duration,
+                            originalNotes: [{ measure: mIdx, note: nIdx }]
+                        });
+                    }
+                });
+                
+                if (measureNotes.length > 0) {
+                    result.push(measureNotes);
+                }
+            });
+            
+            return result;
+        }
+        
+        function render() {
+            renderMeasures();
+            renderVisualizer();
+        }
+        
+        // 事件绑定
+        $('bpmDown').onclick = () => { state.bpm = Math.max(30, state.bpm - 5); bpmInput.value = state.bpm; engine.bpm = state.bpm; };
+        $('bpmUp').onclick = () => { state.bpm = Math.min(300, state.bpm + 5); bpmInput.value = state.bpm; engine.bpm = state.bpm; };
+        bpmInput.onchange = () => { state.bpm = Math.max(30, Math.min(300, +bpmInput.value || 80)); bpmInput.value = state.bpm; engine.bpm = state.bpm; };
+        
+        document.querySelectorAll('.beat-btn').forEach(btn => {
+            btn.onclick = () => {
+                document.querySelectorAll('.beat-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                state.beatsPerMeasure = +btn.dataset.beats;
+                render();
+            };
+        });
+        
+        document.querySelectorAll('.note-btn').forEach(btn => {
+            btn.onclick = () => addNote(btn.dataset.type, parseFloat(btn.dataset.duration));
+        });
+        
+        $('addMeasure').onclick = addMeasure;
+        $('undoBtn').onclick = undo;
+        $('clearMeasure').onclick = clearCurrentMeasure;
+        
+        // 节拍器开关
+        metronomeBtn.onclick = () => {
+            state.metronomeOn = !state.metronomeOn;
+            metronomeBtn.textContent = state.metronomeOn ? '🔊 背景节拍: 开' : '🔊 背景节拍: 关';
+            metronomeBtn.classList.toggle('active', state.metronomeOn);
+        };
+        
+        playBtn.onclick = () => {
+            const allValid = state.measures.every((_, idx) => isMeasureValid(idx));
+            
+            if (!allValid && !engine.isPlaying) {
+                alert('请确保每个小节的总时值等于 ' + state.beatsPerMeasure + ' 拍！');
+                return;
+            }
+            
+            if (state.measures.every(m => m.length === 0)) {
+                alert('请先添加一些音符！');
+                return;
+            }
+            
+            const playbackData = preparePlaybackData();
+            engine.bpm = state.bpm;
+            engine.beatsPerMeasure = state.beatsPerMeasure;
+            engine.metronomeOn = state.metronomeOn;
+            engine.onBeatCallback = (beatNum) => {
+                // 显示拍数
+                showBeatNumber(beatNum);
+                
+                // 背景节拍器
+                if (state.metronomeOn) {
+                    playMetronomeClick(beatNum);
+                }
+            };
+            
+            const playing = engine.toggleAdvanced(playbackData);
+            
+            playBtn.textContent = playing ? '⏸' : '▶';
+            playBtn.classList.toggle('playing', playing);
+            
+            if (!playing) {
+                loopCountEl.textContent = '0';
+                beatDisplay.textContent = '';
+                lastSpokenBeat = 0;
+                document.querySelectorAll('.note-item, .vis-note').forEach(el => {
+                    el.classList.remove('playing', 'active');
+                });
+                // 停止语音
+                if (speechSynth) speechSynth.cancel();
+            }
+        };
+        
+        engine.onAdvancedNote = (info) => {
+            document.querySelectorAll('.note-item, .vis-note').forEach(el => {
+                el.classList.remove('playing', 'active');
+            });
+            
+            if (info.originalNotes) {
+                info.originalNotes.forEach(n => {
+                    document.querySelectorAll(`[data-measure="${n.measure}"][data-note="${n.note}"]`).forEach(el => {
+                        el.classList.add(el.classList.contains('vis-note') ? 'active' : 'playing');
+                    });
+                });
+            }
+        };
+        
+        engine.onLoop((count) => { loopCountEl.textContent = count; });
+        
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('./sw.js').catch(() => {});
+        }
+        
+        render();
+    </script>
+</body>
+</html>
