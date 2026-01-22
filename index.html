@@ -49,9 +49,9 @@
         button.active { background: #00d9ff; border-color: #00d9ff; color: #0a0e17; }
         
         .note-buttons { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-        .note-btn { flex-direction: column; padding: 12px 8px; min-height: 70px; }
-        .note-btn .symbol { font-size: 24px; line-height: 1; }
-        .note-btn .label { font-size: 11px; opacity: 0.8; }
+        .note-btn { flex-direction: column; padding: 8px 6px; min-height: 60px; min-width: 65px; }
+        .note-btn .symbol { font-size: 20px; line-height: 1; }
+        .note-btn .label { font-size: 10px; opacity: 0.8; text-align: center; }
         .note-btn.accent:hover { border-color: #00d9ff; background: rgba(0, 217, 255, 0.1); }
         .note-btn.rest:hover { border-color: #f59e0b; color: #f59e0b; background: rgba(245, 158, 11, 0.1); }
         
@@ -233,21 +233,37 @@
         <div class="card">
             <div class="card-title">点击添加音符</div>
             <div class="note-buttons">
+                <button class="note-btn accent" data-duration="4" data-type="accent">
+                    <span class="symbol">𝅝</span>
+                    <span class="label">全音符(4拍)</span>
+                </button>
+                <button class="note-btn accent" data-duration="3.5" data-type="accent">
+                    <span class="symbol">𝅗𝅥..</span>
+                    <span class="label">3拍半</span>
+                </button>
+                <button class="note-btn accent" data-duration="3" data-type="accent">
+                    <span class="symbol">𝅗𝅥.</span>
+                    <span class="label">附点2分(3拍)</span>
+                </button>
+                <button class="note-btn accent" data-duration="2.5" data-type="accent">
+                    <span class="symbol">𝅗𝅥+♪</span>
+                    <span class="label">2拍半</span>
+                </button>
                 <button class="note-btn accent" data-duration="2" data-type="accent">
                     <span class="symbol">𝅗𝅥</span>
-                    <span class="label">2分音符</span>
-                </button>
-                <button class="note-btn accent" data-duration="1" data-type="accent">
-                    <span class="symbol">♩</span>
-                    <span class="label">4分音符</span>
-                </button>
-                <button class="note-btn accent" data-duration="0.5" data-type="accent">
-                    <span class="symbol">♪</span>
-                    <span class="label">8分音符</span>
+                    <span class="label">2分音符(2拍)</span>
                 </button>
                 <button class="note-btn accent" data-duration="1.5" data-type="accent">
                     <span class="symbol">♩.</span>
-                    <span class="label">附点4分</span>
+                    <span class="label">附点4分(1.5拍)</span>
+                </button>
+                <button class="note-btn accent" data-duration="1" data-type="accent">
+                    <span class="symbol">♩</span>
+                    <span class="label">4分音符(1拍)</span>
+                </button>
+                <button class="note-btn accent" data-duration="0.5" data-type="accent">
+                    <span class="symbol">♪</span>
+                    <span class="label">8分音符(半拍)</span>
                 </button>
                 <button class="note-btn rest" data-duration="1" data-type="rest">
                     <span class="symbol">𝄽</span>
